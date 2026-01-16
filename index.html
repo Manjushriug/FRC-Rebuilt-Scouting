@@ -1,0 +1,1606 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>FRC 2026 REBUILT Scouting + Pick List (Offline + TBA Import + Auto Backup)</title>
+  <style>
+    :root { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    body { margin: 0; background: #0b1020; color: #e8ecff; }
+    header { position: sticky; top: 0; background: #0b1020cc; backdrop-filter: blur(10px);
+             border-bottom: 1px solid #2a3566; padding: 12px 14px; z-index: 10; }
+    h1 { font-size: 16px; margin: 0 0 6px; }
+    nav { display: flex; gap: 8px; flex-wrap: wrap; align-items:center; }
+    button, .btn {
+      background: #1b2a6a; color: #fff; border: 1px solid #2a3ea3; border-radius: 10px;
+      padding: 10px 12px; font-weight: 600; cursor: pointer;
+    }
+    button.secondary { background: #12204d; border-color: #27357d; }
+    button.danger { background: #6a1b2a; border-color: #a32a3e; }
+    button:disabled { opacity: .55; cursor: not-allowed; }
+    main { padding: 14px; max-width: 1150px; margin: 0 auto; }
+    .card { background: #101a3a; border: 1px solid #22306a; border-radius: 14px; padding: 14px; margin: 10px 0; }
+    .row { display: grid; grid-template-columns: repeat(12, 1fr); gap: 10px; align-items: end; }
+    .col-12 { grid-column: span 12; }
+    .col-6 { grid-column: span 6; }
+    .col-4 { grid-column: span 4; }
+    .col-3 { grid-column: span 3; }
+    .col-2 { grid-column: span 2; }
+    label { display: block; font-size: 12px; opacity: .9; margin-bottom: 6px; }
+    input, select, textarea {
+      width: 100%; box-sizing: border-box; padding: 10px 10px; border-radius: 10px;
+      border: 1px solid #2a3566; background: #0b1330; color: #e8ecff;
+    }
+    textarea { min-height: 84px; resize: vertical; }
+    .muted { opacity: .8; font-size: 12px; }
+    .pill { display: inline-block; padding: 4px 8px; border-radius: 999px;
+            background: #0b1330; border: 1px solid #22306a; font-size: 12px; }
+    table { width: 100%; border-collapse: collapse; overflow: hidden; border-radius: 12px; }
+    th, td { border-bottom: 1px solid #22306a; padding: 8px; text-align: left; font-size: 13px; vertical-align: top; }
+    th { background: #0b1330; position: sticky; top: 62px; z-index: 5; }
+    tr:hover td { background: #0f1a3d; }
+    .flex { display:flex; gap:10px; flex-wrap: wrap; align-items: center; }
+    .right { margin-left: auto; }
+    .divider { height: 1px; background: #22306a; margin: 12px 0; }
+    .hidden { display: none; }
+    .tiny { font-size: 11px; opacity: .8; }
+    @media (max-width: 900px) {
+      .col-6, .col-4, .col-3, .col-2 { grid-column: span 12; }
+      th { top: 110px; }
+    }
+  </style>
+</head>
+<body>
+<header>
+  <h1>FRC 2026 REBUILT — Offline Scouting + Pick List (TBA Import + Auto Backup)</h1>
+  <nav>
+    <button id="tabMatch">Match</button>
+    <button id="tabPit" class="secondary">Pit</button>
+    <button id="tabTeams" class="secondary">Teams</button>
+    <button id="tabPick" class="secondary">Pick List</button>
+    <button id="tabData" class="secondary">Data</button>
+    <span class="right pill" id="statusPill">Ready</span>
+  </nav>
+</header>
+
+<main>
+  <!-- MATCH SCOUTING -->
+  <section id="viewMatch" class="card">
+    <div class="flex">
+      <h2 style="margin:0; font-size:15px;">Match Scouting (REBUILT)</h2>
+      <span class="muted">Offline. Optionally uses imported TBA schedule to auto-fill match/team.</span>
+    </div>
+
+    <!-- Schedule helper -->
+    <div class="divider"></div>
+    <div class="card" style="margin:0 0 12px;">
+      <div class="flex">
+        <strong>Quick Pick From Imported Schedule</strong>
+        <span class="muted">Select qual match → tap a team to auto-fill Team # + Alliance</span>
+        <span class="right pill" id="schedulePill">No schedule loaded</span>
+      </div>
+      <div class="divider"></div>
+      <div class="row">
+        <div class="col-4">
+          <label>Select match (Quals)</label>
+          <select id="scheduleMatchSelect">
+            <option value="">—</option>
+          </select>
+        </div>
+        <div class="col-8">
+          <label>Teams in match</label>
+          <div class="flex" id="matchTeamsButtons"></div>
+          <div class="tiny muted">If schedule is not loaded, use manual fields below.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="row">
+      <div class="col-3">
+        <label>Event Code (optional)</label>
+        <input id="eventCode" placeholder="e.g., 2026miket" />
+      </div>
+      <div class="col-3">
+        <label>Match #</label>
+        <input id="matchNum" type="number" min="1" placeholder="e.g., 12" />
+      </div>
+      <div class="col-3">
+        <label>Team #</label>
+        <input id="teamNum" type="number" min="1" placeholder="e.g., 33" />
+      </div>
+      <div class="col-3">
+        <label>Alliance</label>
+        <select id="alliance">
+          <option value="red">Red</option>
+          <option value="blue">Blue</option>
+        </select>
+      </div>
+
+      <div class="col-4">
+        <label>Primary role</label>
+        <select id="role">
+          <option value="cycler">Cycler (fuel)</option>
+          <option value="tower">Tower focus</option>
+          <option value="defender">Defender</option>
+          <option value="hybrid">Hybrid</option>
+          <option value="support">Support/Feeder</option>
+        </select>
+      </div>
+      <div class="col-4">
+        <label>Auto reliability</label>
+        <select id="autoReliability">
+          <option value="0">Did not attempt / unknown</option>
+          <option value="1">Unreliable</option>
+          <option value="2">Sometimes works</option>
+          <option value="3">Reliable</option>
+        </select>
+      </div>
+      <div class="col-4">
+        <label>Breakdown?</label>
+        <select id="breakdown">
+          <option value="0">No</option>
+          <option value="1">Yes (stopped moving / major issue)</option>
+        </select>
+      </div>
+
+      <div class="col-12">
+        <div class="card" style="margin:0;">
+          <div class="flex">
+            <strong>AUTO</strong>
+            <span class="muted">Record fuel scored + tower (L1 only)</span>
+          </div>
+          <div class="divider"></div>
+          <div class="row">
+            <div class="col-3">
+              <label>AUTO fuel scored (count)</label>
+              <input id="autoFuel" type="number" min="0" value="0" />
+            </div>
+            <div class="col-3">
+              <label>AUTO Tower</label>
+              <select id="autoTower">
+                <option value="0">No climb</option>
+                <option value="1">Level 1</option>
+              </select>
+            </div>
+            <div class="col-3">
+              <label>AUTO notes</label>
+              <input id="autoNotes" placeholder="paths, misses, etc." />
+            </div>
+            <div class="col-3">
+              <label>Auto awareness</label>
+              <select id="autoAwareness">
+                <option value="0">Unknown</option>
+                <option value="1">Sloppy/chaotic</option>
+                <option value="2">Okay</option>
+                <option value="3">Clean/controlled</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-12">
+        <div class="card" style="margin:0;">
+          <div class="flex">
+            <strong>TELEOP + ENDGAME</strong>
+            <span class="muted">Track fuel in ACTIVE vs INACTIVE HUB + tower level</span>
+          </div>
+          <div class="divider"></div>
+          <div class="row">
+            <div class="col-3">
+              <label>TELE fuel in ACTIVE HUB</label>
+              <input id="teleFuelActive" type="number" min="0" value="0" />
+            </div>
+            <div class="col-3">
+              <label>TELE fuel in INACTIVE HUB (wasted)</label>
+              <input id="teleFuelInactive" type="number" min="0" value="0" />
+            </div>
+            <div class="col-3">
+              <label>HUB discipline (0–5)</label>
+              <input id="hubDiscipline" type="number" min="0" max="5" value="3" />
+            </div>
+            <div class="col-3">
+              <label>Cycle speed (1–5)</label>
+              <input id="speed" type="number" min="1" max="5" value="3" />
+            </div>
+
+            <div class="col-3">
+              <label>TELE Tower level</label>
+              <select id="teleTower">
+                <option value="0">No climb</option>
+                <option value="1">Level 1</option>
+                <option value="2">Level 2</option>
+                <option value="3">Level 3</option>
+              </select>
+            </div>
+            <div class="col-3">
+              <label>Defense rating (0–5)</label>
+              <input id="defense" type="number" min="0" max="5" value="0" />
+            </div>
+            <div class="col-3">
+              <label>Driver skill (1–5)</label>
+              <input id="driver" type="number" min="1" max="5" value="3" />
+            </div>
+            <div class="col-3">
+              <label>Endgame execution (0–5)</label>
+              <input id="endgameExec" type="number" min="0" max="5" value="3" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-12">
+        <div class="card" style="margin:0;">
+          <div class="flex">
+            <strong>Penalties / Risk</strong>
+            <span class="muted">Record foul counts + cards</span>
+          </div>
+          <div class="divider"></div>
+          <div class="row">
+            <div class="col-3">
+              <label>Minor fouls (count)</label>
+              <input id="minorFouls" type="number" min="0" value="0" />
+            </div>
+            <div class="col-3">
+              <label>Major fouls (count)</label>
+              <input id="majorFouls" type="number" min="0" value="0" />
+            </div>
+            <div class="col-3">
+              <label>Cards</label>
+              <select id="cards">
+                <option value="none">None</option>
+                <option value="yellow">Yellow</option>
+                <option value="red">Red</option>
+              </select>
+            </div>
+            <div class="col-3">
+              <label>Rule risk (0–5)</label>
+              <input id="ruleRisk" type="number" min="0" max="5" value="2" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-12">
+        <label>Notes (very specific)</label>
+        <textarea id="matchNotes" placeholder="Example: switched to active HUB quickly; missed tower hook; drew fouls; strong lane defense..."></textarea>
+      </div>
+
+      <div class="col-12 flex">
+        <button id="saveMatch">Save Match (auto-backups if enabled)</button>
+        <button id="clearMatch" class="secondary">Clear Form</button>
+        <span class="tiny" id="matchSavedMsg"></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- PIT SCOUTING -->
+  <section id="viewPit" class="card hidden">
+    <div class="flex">
+      <h2 style="margin:0; font-size:15px;">Pit Scouting</h2>
+      <span class="muted">One record per team</span>
+    </div>
+    <div class="divider"></div>
+
+    <div class="row">
+      <div class="col-3">
+        <label>Team #</label>
+        <input id="pitTeamNum" type="number" min="1" placeholder="e.g., 33" />
+      </div>
+      <div class="col-3">
+        <label>Drive</label>
+        <select id="pitDrive">
+          <option value="swerve">Swerve</option>
+          <option value="tank">Tank</option>
+          <option value="mecanum">Mecanum</option>
+          <option value="other">Other</option>
+        </select>
+      </div>
+      <div class="col-3">
+        <label>Preferred role</label>
+        <select id="pitRole">
+          <option value="cycler">Cycler (fuel)</option>
+          <option value="tower">Tower focus</option>
+          <option value="defender">Defender</option>
+          <option value="hybrid">Hybrid</option>
+          <option value="support">Support/Feeder</option>
+        </select>
+      </div>
+      <div class="col-3">
+        <label>Expected Tower capability</label>
+        <select id="pitTowerCap">
+          <option value="unknown">Unknown</option>
+          <option value="none">No climb</option>
+          <option value="l1">Level 1</option>
+          <option value="l2">Level 2</option>
+          <option value="l3">Level 3</option>
+        </select>
+      </div>
+
+      <div class="col-6">
+        <label>Auto plan (fuel + tower?)</label>
+        <textarea id="pitAutoDetails" placeholder="How many fuel in auto, any L1 plan, paths, etc."></textarea>
+      </div>
+      <div class="col-6">
+        <label>Mechanism notes</label>
+        <textarea id="pitMechNotes" placeholder="Intake, shooter, tower hook, reliability notes..."></textarea>
+      </div>
+
+      <div class="col-12 flex">
+        <button id="savePit">Save Pit</button>
+        <button id="clearPit" class="secondary">Clear</button>
+        <span class="tiny" id="pitSavedMsg"></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- TEAMS VIEW -->
+  <section id="viewTeams" class="card hidden">
+    <div class="flex">
+      <h2 style="margin:0; font-size:15px;">Teams & Aggregates</h2>
+      <span class="muted">Computed from match data + pit data</span>
+      <input id="teamSearch" class="right" style="max-width:240px" placeholder="Search team #..." />
+    </div>
+    <div class="divider"></div>
+
+    <div style="overflow:auto;">
+      <table id="teamsTable">
+        <thead>
+          <tr>
+            <th>Team</th>
+            <th>Matches</th>
+            <th>EffFuel Avg</th>
+            <th>Active Avg</th>
+            <th>Waste Avg</th>
+            <th>Auto Fuel Avg</th>
+            <th>TowerPts Avg</th>
+            <th>Breakdowns</th>
+            <th>PenaltyPts Avg</th>
+            <th>Defense</th>
+            <th>Driver</th>
+            <th>Notes</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- PICK LIST -->
+  <section id="viewPick" class="card hidden">
+    <div class="flex">
+      <h2 style="margin:0; font-size:15px;">Alliance Pick List Builder</h2>
+      <span class="muted">Z-normalized weighted ranking + DNP + manual bump</span>
+    </div>
+    <div class="divider"></div>
+
+    <div class="row">
+      <div class="col-3">
+        <label>Filter: Role</label>
+        <select id="filterRole">
+          <option value="any">Any</option>
+          <option value="cycler">Cycler (fuel)</option>
+          <option value="tower">Tower focus</option>
+          <option value="defender">Defender</option>
+          <option value="hybrid">Hybrid</option>
+          <option value="support">Support/Feeder</option>
+        </select>
+      </div>
+      <div class="col-3">
+        <label>Min matches seen</label>
+        <input id="minMatches" type="number" min="0" value="1" />
+      </div>
+      <div class="col-3">
+        <label>Exclude teams with red card?</label>
+        <select id="excludeRed">
+          <option value="yes">Yes</option>
+          <option value="no">No</option>
+        </select>
+      </div>
+      <div class="col-3">
+        <label>Preset</label>
+        <select id="preset">
+          <option value="balanced">Balanced</option>
+          <option value="firstPickFuelTower">1st Pick: Fuel + Tower</option>
+          <option value="secondPickDefenseClean">2nd Pick: Defense + Clean</option>
+        </select>
+      </div>
+
+      <div class="col-12">
+        <div class="card" style="margin:0;">
+          <div class="flex">
+            <strong>Weights (edit)</strong>
+            <span class="muted">Score = good stuff – risk penalties</span>
+            <button id="applyPreset" class="secondary right">Apply preset</button>
+          </div>
+          <div class="divider"></div>
+          <div class="row">
+            <div class="col-3"><label>Effective Fuel (AUTO + Active TELE)</label><input id="wEffFuel" type="number" step="0.1" value="3.0"></div>
+            <div class="col-3"><label>Inactive Fuel (waste penalty)</label><input id="wWaste" type="number" step="0.1" value="1.5"></div>
+            <div class="col-3"><label>Tower points</label><input id="wTower" type="number" step="0.1" value="2.5"></div>
+            <div class="col-3"><label>Reliability (breakdown penalty)</label><input id="wBreak" type="number" step="0.1" value="3.0"></div>
+
+            <div class="col-3"><label>Penalty points (fouls)</label><input id="wPenaltyPts" type="number" step="0.1" value="2.5"></div>
+            <div class="col-3"><label>Rule risk (subjective)</label><input id="wRuleRisk" type="number" step="0.1" value="1.2"></div>
+            <div class="col-3"><label>Defense</label><input id="wDef" type="number" step="0.1" value="1.2"></div>
+            <div class="col-3"><label>Driver + Speed</label><input id="wDrive" type="number" step="0.1" value="1.0"></div>
+          </div>
+          <div class="tiny muted">
+            TBA import is only for schedule/team list; pick list is based on your scouting.
+          </div>
+        </div>
+      </div>
+
+      <div class="col-12 flex">
+        <button id="recalc">Recalculate Pick List</button>
+        <button id="exportPickCsv" class="secondary">Export Pick List CSV</button>
+        <span class="tiny muted right" id="pickInfo"></span>
+      </div>
+
+      <div class="col-12" style="overflow:auto;">
+        <table id="pickTable">
+          <thead>
+            <tr>
+              <th>Rank</th>
+              <th>Team</th>
+              <th>Score</th>
+              <th>Role</th>
+              <th>M</th>
+              <th>EffFuel</th>
+              <th>Active</th>
+              <th>Waste</th>
+              <th>TowerPts</th>
+              <th>PenPts</th>
+              <th>Break</th>
+              <th>Manual</th>
+              <th>DNP</th>
+              <th>Notes</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- DATA -->
+  <section id="viewData" class="card hidden">
+    <div class="flex">
+      <h2 style="margin:0; font-size:15px;">Data: Import / Export / TBA Preload / Auto Backup</h2>
+      <span class="muted">Works offline. Use TBA import before competition starts.</span>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="flex">
+      <button id="exportJson">Export JSON</button>
+      <button id="exportMatchesCsv" class="secondary">Export Matches CSV</button>
+      <button id="exportTeamsCsv" class="secondary">Export Teams CSV</button>
+      <label class="btn secondary" for="importFile" style="cursor:pointer;">Import JSON</label>
+      <input id="importFile" type="file" accept=".json" class="hidden" />
+      <button id="wipeAll" class="danger right">Wipe All Data</button>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- Auto Backup settings -->
+    <div class="card" style="margin:0;">
+      <div class="flex">
+        <strong>Auto Backup After Every Match Save</strong>
+        <span class="muted">Downloads a JSON backup right after “Save Match”</span>
+      </div>
+      <div class="divider"></div>
+      <div class="row">
+        <div class="col-4">
+          <label>Enable auto backup</label>
+          <select id="autoBackup">
+            <option value="on">On</option>
+            <option value="off">Off</option>
+          </select>
+        </div>
+        <div class="col-8">
+          <label>Backup filename prefix</label>
+          <input id="backupPrefix" placeholder="e.g., rebuild_scout" />
+          <div class="tiny muted">Filename: prefix_event_M#_T#_timestamp.json</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- TBA import -->
+    <div class="card" style="margin:0;">
+      <div class="flex">
+        <strong>Import Teams + Match Schedule from The Blue Alliance (TBA)</strong>
+        <span class="muted">Uses API v3 endpoints</span>
+      </div>
+      <div class="divider"></div>
+
+      <div class="row">
+        <div class="col-4">
+          <label>Event Key (TBA)</label>
+          <input id="tbaEventKey" placeholder="e.g., 2026miket" />
+          <div class="tiny muted">Base URL: https://www.thebluealliance.com/api/v3 :contentReference[oaicite:1]{index=1}</div>
+        </div>
+
+        <div class="col-4">
+          <label>TBA Auth Key (recommended)</label>
+          <input id="tbaAuthKey" placeholder="X-TBA-Auth-Key value" />
+          <div class="tiny muted">Auth header: <b>X-TBA-Auth-Key</b>. :contentReference[oaicite:2]{index=2}</div>
+        </div>
+
+        <div class="col-4">
+          <label>Optional Proxy URL (for browser fetch)</label>
+          <input id="tbaProxy" placeholder="https://your-proxy.example/tba?path=" />
+          <div class="tiny muted">If direct fetch fails (CORS), use proxy or paste JSON. :contentReference[oaicite:3]{index=3}</div>
+        </div>
+
+        <div class="col-12 flex">
+          <button id="btnImportTeams">Fetch Teams</button>
+          <button id="btnImportSchedule" class="secondary">Fetch Schedule</button>
+          <button id="btnClearTba" class="danger right">Clear Imported TBA Data</button>
+          <span class="tiny muted" id="tbaImportStatus"></span>
+        </div>
+
+        <div class="col-6">
+          <label>Paste Teams JSON (from /event/&lt;key&gt;/teams/simple)</label>
+          <textarea id="pasteTeamsJson" placeholder='Paste JSON array here...'></textarea>
+          <div class="flex">
+            <button id="btnSaveTeamsJson" class="secondary">Save Teams JSON</button>
+            <label class="btn secondary" for="fileTeamsJson">Upload JSON</label>
+            <input id="fileTeamsJson" type="file" accept=".json" class="hidden" />
+          </div>
+        </div>
+
+        <div class="col-6">
+          <label>Paste Matches JSON (from /event/&lt;key&gt;/matches/simple)</label>
+          <textarea id="pasteMatchesJson" placeholder='Paste JSON array here...'></textarea>
+          <div class="flex">
+            <button id="btnSaveMatchesJson" class="secondary">Save Matches JSON</button>
+            <label class="btn secondary" for="fileMatchesJson">Upload JSON</label>
+            <input id="fileMatchesJson" type="file" accept=".json" class="hidden" />
+          </div>
+        </div>
+
+        <div class="col-12">
+          <div class="tiny muted">
+            Endpoints used: <code>/event/{event_key}/teams/simple</code> and <code>/event/{event_key}/matches/simple</code> (API v3). :contentReference[oaicite:4]{index=4}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="row">
+      <div class="col-12">
+        <label>Raw JSON preview (export payload)</label>
+        <textarea id="jsonPreview" readonly></textarea>
+        <div class="tiny muted">Export → share to other device → Import there (merges by match/team)</div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+/**
+ * Storage model (localStorage, offline):
+ * - matches: array of match entries
+ * - pits: object keyed by team number
+ * - manual: object keyed by team number (pick-list overrides)
+ * - tbaTeams: array (imported)
+ * - tbaSchedule: array (imported quals)
+ * - settings: eventCode + autoBackup preferences + tba import inputs
+ */
+
+const LS_KEYS = {
+  matches:  "frc_2026_rebuilt_matches_v2",
+  pits:     "frc_2026_rebuilt_pits_v2",
+  manual:   "frc_2026_rebuilt_manual_v2",
+  settings: "frc_2026_rebuilt_settings_v2",
+  teams:    "frc_2026_rebuilt_tba_teams_v1",
+  schedule: "frc_2026_rebuilt_tba_schedule_v1",
+};
+
+const $ = (id) => document.getElementById(id);
+const statusPill = $("statusPill");
+
+function setStatus(msg) {
+  statusPill.textContent = msg;
+  setTimeout(() => { statusPill.textContent = "Ready"; }, 1800);
+}
+
+function loadJson(key, fallback) {
+  try {
+    const s = localStorage.getItem(key);
+    if (!s) return fallback;
+    return JSON.parse(s);
+  } catch { return fallback; }
+}
+function saveJson(key, value) {
+  localStorage.setItem(key, JSON.stringify(value));
+}
+
+function nowIso() { return new Date().toISOString(); }
+
+function safeInt(v, def=0) {
+  const n = Number(v);
+  return Number.isFinite(n) ? Math.trunc(n) : def;
+}
+function safeNum(v, def=0) {
+  const n = Number(v);
+  return Number.isFinite(n) ? n : def;
+}
+function clamp(n, lo, hi) { return Math.max(lo, Math.min(hi, n)); }
+
+function escapeHtml(s) {
+  return String(s ?? "")
+    .replaceAll("&","&amp;").replaceAll("<","&lt;")
+    .replaceAll(">","&gt;").replaceAll('"',"&quot;")
+    .replaceAll("'","&#039;");
+}
+function escapeAttr(s) { return escapeHtml(s).replaceAll("\n"," "); }
+
+// ---------- App data ----------
+let matches = loadJson(LS_KEYS.matches, []);
+let pits = loadJson(LS_KEYS.pits, {});
+let manual = loadJson(LS_KEYS.manual, {});
+let settings = loadJson(LS_KEYS.settings, {
+  eventCode: "",
+  autoBackup: "on",
+  backupPrefix: "rebuild_scout",
+  tbaEventKey: "",
+  tbaAuthKey: "",
+  tbaProxy: ""
+});
+let tbaTeams = loadJson(LS_KEYS.teams, []);
+let tbaSchedule = loadJson(LS_KEYS.schedule, []);
+
+// ---------- Persistence ----------
+function persistAll() {
+  saveJson(LS_KEYS.matches, matches);
+  saveJson(LS_KEYS.pits, pits);
+  saveJson(LS_KEYS.manual, manual);
+  saveJson(LS_KEYS.settings, settings);
+  saveJson(LS_KEYS.teams, tbaTeams);
+  saveJson(LS_KEYS.schedule, tbaSchedule);
+  refreshAllViews();
+}
+
+// ---------- Tabs ----------
+function switchTab(tab) {
+  const views = [
+    ["Match", "viewMatch"],
+    ["Pit", "viewPit"],
+    ["Teams", "viewTeams"],
+    ["Pick", "viewPick"],
+    ["Data", "viewData"],
+  ];
+  for (const [name, vid] of views) {
+    $(vid).classList.toggle("hidden", name !== tab);
+    $("tab"+name).classList.toggle("secondary", name !== tab);
+  }
+}
+$("tabMatch").onclick = () => switchTab("Match");
+$("tabPit").onclick = () => switchTab("Pit");
+$("tabTeams").onclick = () => switchTab("Teams");
+$("tabPick").onclick = () => switchTab("Pick");
+$("tabData").onclick = () => switchTab("Data");
+
+// ---------- REBUILT scoring helpers ----------
+// We treat tower and foul points as “value/risk” features for pick-list scoring.
+// (Exact point table comes from the game manual; the app is configurable via weights.)
+function towerPoints(autoTower, teleTower) {
+  const a = safeInt(autoTower,0) === 1 ? 15 : 0;
+  const t = safeInt(teleTower,0);
+  const tp = (t===1) ? 10 : (t===2) ? 20 : (t===3) ? 30 : 0;
+  return a + tp;
+}
+function penaltyPoints(minorFouls, majorFouls) {
+  return 5*safeInt(minorFouls,0) + 15*safeInt(majorFouls,0);
+}
+
+// ---------- Auto-backup (file download) ----------
+function downloadText(filename, text) {
+  const blob = new Blob([text], {type: "application/json;charset=utf-8"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  URL.revokeObjectURL(url);
+}
+
+function makeBackupPayload() {
+  return {
+    version: 2,
+    exportedAt: nowIso(),
+    settings,
+    matches,
+    pits,
+    manual,
+    tbaTeams,
+    tbaSchedule,
+  };
+}
+function sanitizeForFilename(s) {
+  return String(s || "")
+    .trim()
+    .replaceAll(" ", "_")
+    .replace(/[^a-zA-Z0-9._-]/g, "");
+}
+function autoBackupAfterMatchSave(matchNum, teamNum) {
+  if ((settings.autoBackup || "on") !== "on") return;
+
+  const prefix = sanitizeForFilename(settings.backupPrefix || "rebuild_scout");
+  const ev = sanitizeForFilename(settings.eventCode || settings.tbaEventKey || "event");
+  const ts = new Date().toISOString().replaceAll(":", "").replaceAll("-", "").replace(".", "").slice(0, 15); // YYYYMMDDTHHMMSS
+  const filename = `${prefix}_${ev}_M${matchNum}_T${teamNum}_${ts}.json`;
+
+  const payload = makeBackupPayload();
+  downloadText(filename, JSON.stringify(payload, null, 2));
+}
+
+// ---------- Match form ----------
+function clearMatchForm() {
+  $("teamNum").value = "";
+  $("alliance").value = "red";
+  $("role").value = "cycler";
+  $("autoReliability").value = "0";
+  $("breakdown").value = "0";
+
+  $("autoFuel").value = 0;
+  $("autoTower").value = "0";
+  $("autoNotes").value = "";
+  $("autoAwareness").value = "0";
+
+  $("teleFuelActive").value = 0;
+  $("teleFuelInactive").value = 0;
+  $("hubDiscipline").value = 3;
+  $("speed").value = 3;
+
+  $("teleTower").value = "0";
+  $("defense").value = 0;
+  $("driver").value = 3;
+  $("endgameExec").value = 3;
+
+  $("minorFouls").value = 0;
+  $("majorFouls").value = 0;
+  $("cards").value = "none";
+  $("ruleRisk").value = 2;
+
+  $("matchNotes").value = "";
+  $("matchSavedMsg").textContent = "";
+}
+$("clearMatch").onclick = clearMatchForm;
+
+$("saveMatch").onclick = () => {
+  const eventCode = ($("eventCode").value || "").trim();
+  settings.eventCode = eventCode;
+
+  const matchNum = safeInt($("matchNum").value, 0);
+  const teamNum = safeInt($("teamNum").value, 0);
+  if (!matchNum || !teamNum) { setStatus("Need Match # and Team #"); return; }
+
+  const autoFuel = safeInt($("autoFuel").value, 0);
+  const teleActive = safeInt($("teleFuelActive").value, 0);
+  const teleWaste = safeInt($("teleFuelInactive").value, 0);
+  const autoTower = safeInt($("autoTower").value, 0);
+  const teleTower = safeInt($("teleTower").value, 0);
+
+  const rec = {
+    id: crypto.randomUUID(),
+    ts: nowIso(),
+    eventCode,
+    matchNum,
+    teamNum,
+    alliance: $("alliance").value,
+    role: $("role").value,
+    autoReliability: safeInt($("autoReliability").value, 0),
+    breakdown: safeInt($("breakdown").value, 0),
+
+    autoFuel,
+    autoTower,
+    autoNotes: ($("autoNotes").value || "").trim(),
+    autoAwareness: safeInt($("autoAwareness").value, 0),
+
+    teleFuelActive: teleActive,
+    teleFuelInactive: teleWaste,
+    hubDiscipline: clamp(safeInt($("hubDiscipline").value, 3), 0, 5),
+    speed: clamp(safeInt($("speed").value, 3), 1, 5),
+
+    teleTower,
+    defense: clamp(safeInt($("defense").value, 0), 0, 5),
+    driver: clamp(safeInt($("driver").value, 3), 1, 5),
+    endgameExec: clamp(safeInt($("endgameExec").value, 3), 0, 5),
+
+    minorFouls: safeInt($("minorFouls").value, 0),
+    majorFouls: safeInt($("majorFouls").value, 0),
+    cards: $("cards").value,
+    ruleRisk: clamp(safeInt($("ruleRisk").value, 2), 0, 5),
+
+    // derived
+    effFuel: autoFuel + teleActive,
+    towerPts: towerPoints(autoTower, teleTower),
+    penPts: penaltyPoints($("minorFouls").value, $("majorFouls").value),
+
+    notes: ($("matchNotes").value || "").trim(),
+  };
+
+  // de-dupe by (eventCode, matchNum, teamNum)
+  const idx = matches.findIndex(m =>
+    (m.eventCode||"") === (eventCode||"") &&
+    m.matchNum === matchNum &&
+    m.teamNum === teamNum
+  );
+  if (idx >= 0) matches[idx] = rec;
+  else matches.push(rec);
+
+  persistAll();
+
+  // ✅ Auto-backup file after every match save
+  autoBackupAfterMatchSave(matchNum, teamNum);
+
+  $("matchSavedMsg").textContent = "Saved ✓ (backup downloaded if enabled)";
+  setStatus(`Saved M${matchNum} T${teamNum}`);
+
+  // keep match number (faster scouting)
+  const keepMatch = $("matchNum").value;
+  clearMatchForm();
+  $("matchNum").value = keepMatch;
+  $("teamNum").focus();
+};
+
+// ---------- Pit form ----------
+function clearPitForm() {
+  $("pitTeamNum").value = "";
+  $("pitDrive").value = "swerve";
+  $("pitRole").value = "cycler";
+  $("pitTowerCap").value = "unknown";
+  $("pitAutoDetails").value = "";
+  $("pitMechNotes").value = "";
+  $("pitSavedMsg").textContent = "";
+}
+$("clearPit").onclick = clearPitForm;
+
+$("savePit").onclick = () => {
+  const teamNum = safeInt($("pitTeamNum").value, 0);
+  if (!teamNum) { setStatus("Need Team #"); return; }
+
+  pits[String(teamNum)] = {
+    teamNum,
+    ts: nowIso(),
+    drive: $("pitDrive").value,
+    role: $("pitRole").value,
+    towerCap: $("pitTowerCap").value,
+    autoDetails: ($("pitAutoDetails").value || "").trim(),
+    mechNotes: ($("pitMechNotes").value || "").trim(),
+  };
+  persistAll();
+  $("pitSavedMsg").textContent = "Saved ✓";
+  setStatus(`Saved pit ${teamNum}`);
+  clearPitForm();
+  $("pitTeamNum").focus();
+};
+
+// ---------- Aggregation ----------
+function getTeamsSet() {
+  const set = new Set();
+  for (const m of matches) set.add(m.teamNum);
+  for (const k of Object.keys(pits)) set.add(safeInt(k, 0));
+  // Include imported TBA team list (helps show empty teams)
+  for (const t of (tbaTeams || [])) set.add(safeInt(t.team_number, 0));
+  return Array.from(set).filter(Boolean).sort((a,b)=>a-b);
+}
+
+function aggregateByTeam() {
+  const teams = getTeamsSet();
+  const byTeam = {};
+  for (const t of teams) byTeam[t] = {
+    teamNum: t,
+    matches: 0,
+    effFuelAvg: 0,
+    activeFuelAvg: 0,
+    wasteFuelAvg: 0,
+    autoFuelAvg: 0,
+    towerPtsAvg: 0,
+    penPtsAvg: 0,
+    breakdowns: 0,
+    defenseAvg: 0,
+    driverAvg: 0,
+    speedAvg: 0,
+    ruleRiskAvg: 0,
+    redCards: 0,
+    yellowCards: 0,
+    roleMode: "any",
+    notes: [],
+    pit: pits[String(t)] || null
+  };
+
+  const roleCount = {};
+
+  for (const m of matches) {
+    const t = m.teamNum;
+    if (!byTeam[t]) continue;
+    const a = byTeam[t];
+    a.matches += 1;
+
+    a.effFuelAvg += safeNum(m.effFuel, 0);
+    a.activeFuelAvg += safeNum(m.teleFuelActive, 0);
+    a.wasteFuelAvg += safeNum(m.teleFuelInactive, 0);
+    a.autoFuelAvg += safeNum(m.autoFuel, 0);
+
+    a.towerPtsAvg += safeNum(m.towerPts, 0);
+    a.penPtsAvg += safeNum(m.penPts, 0);
+
+    a.defenseAvg += safeNum(m.defense, 0);
+    a.driverAvg += safeNum(m.driver, 0);
+    a.speedAvg += safeNum(m.speed, 0);
+    a.ruleRiskAvg += safeNum(m.ruleRisk, 0);
+
+    a.breakdowns += m.breakdown ? 1 : 0;
+
+    if (m.cards === "red") a.redCards += 1;
+    if (m.cards === "yellow") a.yellowCards += 1;
+
+    if (m.notes) a.notes.push(`M${m.matchNum}: ${m.notes}`);
+
+    roleCount[t] ??= {};
+    roleCount[t][m.role] = (roleCount[t][m.role] || 0) + 1;
+  }
+
+  for (const t of teams) {
+    const a = byTeam[t];
+    if (a.matches > 0) {
+      a.effFuelAvg /= a.matches;
+      a.activeFuelAvg /= a.matches;
+      a.wasteFuelAvg /= a.matches;
+      a.autoFuelAvg /= a.matches;
+      a.towerPtsAvg /= a.matches;
+      a.penPtsAvg /= a.matches;
+      a.defenseAvg /= a.matches;
+      a.driverAvg /= a.matches;
+      a.speedAvg /= a.matches;
+      a.ruleRiskAvg /= a.matches;
+    }
+    const rc = roleCount[t] || {};
+    let bestRole = null, bestN = -1;
+    for (const [r, n] of Object.entries(rc)) {
+      if (n > bestN) { bestN = n; bestRole = r; }
+    }
+    a.roleMode = bestRole || (a.pit?.role ?? "any");
+  }
+  return byTeam;
+}
+
+function refreshTeamsTable() {
+  const byTeam = aggregateByTeam();
+  const search = ($("teamSearch").value || "").trim();
+  const tbody = $("teamsTable").querySelector("tbody");
+  tbody.innerHTML = "";
+
+  const teams = Object.keys(byTeam).map(Number).sort((a,b)=>a-b)
+    .filter(t => !search || String(t).includes(search));
+
+  for (const t of teams) {
+    const a = byTeam[t];
+    const notesShort = a.notes.slice(0,2).join(" | ") || (a.pit?.mechNotes || "");
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td><strong>${t}</strong> <span class="pill">${a.roleMode}</span></td>
+      <td>${a.matches}</td>
+      <td>${a.effFuelAvg.toFixed(2)}</td>
+      <td>${a.activeFuelAvg.toFixed(2)}</td>
+      <td>${a.wasteFuelAvg.toFixed(2)}</td>
+      <td>${a.autoFuelAvg.toFixed(2)}</td>
+      <td>${a.towerPtsAvg.toFixed(2)}</td>
+      <td>${a.breakdowns}</td>
+      <td>${a.penPtsAvg.toFixed(2)}</td>
+      <td>${a.defenseAvg.toFixed(2)}</td>
+      <td>${a.driverAvg.toFixed(2)}</td>
+      <td class="tiny">${escapeHtml(notesShort)}</td>
+    `;
+    tbody.appendChild(tr);
+  }
+}
+$("teamSearch").addEventListener("input", refreshTeamsTable);
+
+// ---------- Pick list (z-normalized weighted) ----------
+function zNormalize(values) {
+  const n = values.length;
+  if (n === 0) return { mean: 0, std: 1, norm: () => 0 };
+  const mean = values.reduce((a,b)=>a+b,0)/n;
+  const varr = values.reduce((a,b)=>a+(b-mean)*(b-mean),0)/n;
+  const std = Math.sqrt(varr) || 1;
+  return { mean, std, norm: (x) => (x - mean) / std };
+}
+
+function computePickList() {
+  const byTeam = aggregateByTeam();
+  const teams = Object.values(byTeam);
+
+  const filterRole = $("filterRole").value;
+  const minMatches = safeInt($("minMatches").value, 0);
+  const excludeRed = $("excludeRed").value === "yes";
+
+  const w = {
+    effFuel: safeNum($("wEffFuel").value, 0),
+    waste: safeNum($("wWaste").value, 0),
+    tower: safeNum($("wTower").value, 0),
+    break: safeNum($("wBreak").value, 0),
+    penPts: safeNum($("wPenaltyPts").value, 0),
+    ruleRisk: safeNum($("wRuleRisk").value, 0),
+    def: safeNum($("wDef").value, 0),
+    drive: safeNum($("wDrive").value, 0),
+  };
+
+  const visible = teams.filter(t => t.matches >= minMatches);
+  const effN = zNormalize(visible.map(t => t.effFuelAvg));
+  const wasteN = zNormalize(visible.map(t => t.wasteFuelAvg));
+  const towerN = zNormalize(visible.map(t => t.towerPtsAvg));
+  const breakN = zNormalize(visible.map(t => t.breakdowns));
+  const penN = zNormalize(visible.map(t => t.penPtsAvg));
+  const riskN = zNormalize(visible.map(t => t.ruleRiskAvg));
+  const defN = zNormalize(visible.map(t => t.defenseAvg));
+  const driveN = zNormalize(visible.map(t => (t.driverAvg + t.speedAvg)/2));
+
+  const scored = [];
+  for (const t of teams) {
+    const teamId = String(t.teamNum);
+    const m = manual[teamId] || { bump: 0, dnp: false, note: "" };
+
+    if (t.matches < minMatches) continue;
+    if (excludeRed && t.redCards > 0) continue;
+    if (filterRole !== "any" && t.roleMode !== filterRole) continue;
+
+    let score =
+      w.effFuel * effN.norm(t.effFuelAvg) +
+      w.tower * towerN.norm(t.towerPtsAvg) +
+      w.def * defN.norm(t.defenseAvg) +
+      w.drive * driveN.norm((t.driverAvg + t.speedAvg)/2) -
+      w.waste * wasteN.norm(t.wasteFuelAvg) -
+      w.penPts * penN.norm(t.penPtsAvg) -
+      w.ruleRisk * riskN.norm(t.ruleRiskAvg) -
+      w.break * breakN.norm(t.breakdowns);
+
+    score += safeNum(m.bump, 0);
+    if (m.dnp) score -= 999;
+
+    scored.push({
+      teamNum: t.teamNum,
+      score,
+      role: t.roleMode,
+      matches: t.matches,
+      effFuelAvg: t.effFuelAvg,
+      activeFuelAvg: t.activeFuelAvg,
+      wasteFuelAvg: t.wasteFuelAvg,
+      towerPtsAvg: t.towerPtsAvg,
+      penPtsAvg: t.penPtsAvg,
+      breakdowns: t.breakdowns,
+      manual: m,
+      notes: (t.notes.slice(-2).join(" | ") || t.pit?.mechNotes || t.pit?.autoDetails || ""),
+    });
+  }
+
+  scored.sort((a,b)=>b.score - a.score);
+
+  const tbody = $("pickTable").querySelector("tbody");
+  tbody.innerHTML = "";
+
+  scored.forEach((r, idx) => {
+    const teamId = String(r.teamNum);
+    const bumpVal = safeNum(r.manual.bump, 0);
+    const dnpChecked = r.manual.dnp ? "checked" : "";
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td>${idx+1}</td>
+      <td><strong>${r.teamNum}</strong></td>
+      <td>${r.score.toFixed(2)}</td>
+      <td><span class="pill">${r.role}</span></td>
+      <td>${r.matches}</td>
+      <td>${r.effFuelAvg.toFixed(2)}</td>
+      <td>${r.activeFuelAvg.toFixed(2)}</td>
+      <td>${r.wasteFuelAvg.toFixed(2)}</td>
+      <td>${r.towerPtsAvg.toFixed(2)}</td>
+      <td>${r.penPtsAvg.toFixed(2)}</td>
+      <td>${r.breakdowns}</td>
+      <td><input data-team="${teamId}" class="bump" type="number" step="0.25" value="${bumpVal}" style="max-width:90px;"></td>
+      <td><input data-team="${teamId}" class="dnp" type="checkbox" ${dnpChecked}></td>
+      <td>
+        <input data-team="${teamId}" class="mnote" value="${escapeAttr(r.manual.note||"")}" placeholder="manual note" />
+        <div class="tiny muted">${escapeHtml(r.notes)}</div>
+      </td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  tbody.querySelectorAll("input.bump").forEach(inp => {
+    inp.addEventListener("change", (e) => {
+      const team = e.target.dataset.team;
+      manual[team] ??= { bump: 0, dnp: false, note: "" };
+      manual[team].bump = safeNum(e.target.value, 0);
+      saveJson(LS_KEYS.manual, manual);
+      $("pickInfo").textContent = "Saved manual changes";
+    });
+  });
+  tbody.querySelectorAll("input.dnp").forEach(inp => {
+    inp.addEventListener("change", (e) => {
+      const team = e.target.dataset.team;
+      manual[team] ??= { bump: 0, dnp: false, note: "" };
+      manual[team].dnp = !!e.target.checked;
+      saveJson(LS_KEYS.manual, manual);
+      $("pickInfo").textContent = "Saved DNP";
+    });
+  });
+  tbody.querySelectorAll("input.mnote").forEach(inp => {
+    inp.addEventListener("input", (e) => {
+      const team = e.target.dataset.team;
+      manual[team] ??= { bump: 0, dnp: false, note: "" };
+      manual[team].note = e.target.value;
+      saveJson(LS_KEYS.manual, manual);
+    });
+  });
+
+  $("pickInfo").textContent = `${scored.length} teams ranked • updated ${new Date().toLocaleTimeString()}`;
+  return scored;
+}
+
+$("recalc").onclick = () => { computePickList(); setStatus("Pick list updated"); };
+
+$("applyPreset").onclick = () => {
+  const p = $("preset").value;
+  if (p === "balanced") {
+    $("wEffFuel").value = 3.0;
+    $("wWaste").value = 1.5;
+    $("wTower").value = 2.5;
+    $("wBreak").value = 3.0;
+    $("wPenaltyPts").value = 2.5;
+    $("wRuleRisk").value = 1.2;
+    $("wDef").value = 1.2;
+    $("wDrive").value = 1.0;
+  } else if (p === "firstPickFuelTower") {
+    $("wEffFuel").value = 4.0;
+    $("wWaste").value = 1.8;
+    $("wTower").value = 3.2;
+    $("wBreak").value = 3.2;
+    $("wPenaltyPts").value = 2.8;
+    $("wRuleRisk").value = 1.0;
+    $("wDef").value = 0.6;
+    $("wDrive").value = 1.0;
+  } else if (p === "secondPickDefenseClean") {
+    $("wEffFuel").value = 2.2;
+    $("wWaste").value = 1.8;
+    $("wTower").value = 2.0;
+    $("wBreak").value = 4.0;
+    $("wPenaltyPts").value = 3.2;
+    $("wRuleRisk").value = 1.8;
+    $("wDef").value = 2.5;
+    $("wDrive").value = 1.2;
+  }
+  computePickList();
+  setStatus("Preset applied");
+};
+
+// ---------- Export / import (sync devices) ----------
+function toCsv(rows, headers) {
+  const esc = (v) => {
+    const s = String(v ?? "");
+    if (/[,"\n]/.test(s)) return `"${s.replaceAll('"','""')}"`;
+    return s;
+  };
+  const lines = [];
+  lines.push(headers.map(esc).join(","));
+  for (const r of rows) lines.push(headers.map(h => esc(r[h])).join(","));
+  return lines.join("\n");
+}
+
+$("exportJson").onclick = () => {
+  const payload = makeBackupPayload();
+  const text = JSON.stringify(payload, null, 2);
+  $("jsonPreview").value = text;
+  downloadText(`frc_2026_rebuilt_export_${new Date().toISOString().slice(0,10)}.json`, text);
+  setStatus("Exported JSON");
+};
+
+$("importFile").addEventListener("change", async (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  const text = await file.text();
+  let payload;
+  try { payload = JSON.parse(text); } catch { setStatus("Bad JSON"); return; }
+
+  // merge strategy:
+  // - matches: union by (eventCode, matchNum, teamNum) replace with imported
+  // - pits/manual: overwrite per team with imported
+  // - schedule/teams: overwrite with imported if present (helps preloading)
+  const importedMatches = payload.matches || [];
+  const importedPits = payload.pits || {};
+  const importedManual = payload.manual || {};
+  const importedTeams = payload.tbaTeams || payload.teams || [];
+  const importedSchedule = payload.tbaSchedule || payload.schedule || [];
+
+  const key = (m) => `${m.eventCode||""}::${m.matchNum}::${m.teamNum}`;
+  const map = new Map(matches.map(m => [key(m), m]));
+  for (const m of importedMatches) map.set(key(m), m);
+  matches = Array.from(map.values());
+
+  pits = {...pits, ...importedPits};
+  manual = {...manual, ...importedManual};
+
+  if (Array.isArray(importedTeams) && importedTeams.length) tbaTeams = importedTeams;
+  if (Array.isArray(importedSchedule) && importedSchedule.length) tbaSchedule = importedSchedule;
+
+  if (payload.settings?.eventCode && !settings.eventCode) settings.eventCode = payload.settings.eventCode;
+
+  persistAll();
+  setStatus("Imported + merged");
+  e.target.value = "";
+});
+
+$("exportMatchesCsv").onclick = () => {
+  const rows = matches.map(m => ({
+    eventCode: m.eventCode || "",
+    matchNum: m.matchNum,
+    teamNum: m.teamNum,
+    alliance: m.alliance,
+    role: m.role,
+    autoReliability: m.autoReliability,
+    breakdown: m.breakdown,
+    autoFuel: m.autoFuel,
+    autoTower: m.autoTower,
+    teleFuelActive: m.teleFuelActive,
+    teleFuelInactive: m.teleFuelInactive,
+    hubDiscipline: m.hubDiscipline,
+    teleTower: m.teleTower,
+    towerPts: m.towerPts,
+    minorFouls: m.minorFouls,
+    majorFouls: m.majorFouls,
+    penPts: m.penPts,
+    cards: m.cards,
+    defense: m.defense,
+    driver: m.driver,
+    speed: m.speed,
+    ruleRisk: m.ruleRisk,
+    effFuel: m.effFuel,
+    notes: m.notes,
+    ts: m.ts,
+  }));
+  const headers = Object.keys(rows[0] || {eventCode:"", matchNum:"", teamNum:""});
+  downloadText(`frc_2026_rebuilt_matches_${new Date().toISOString().slice(0,10)}.csv`, toCsv(rows, headers));
+  setStatus("Exported matches CSV");
+};
+
+$("exportTeamsCsv").onclick = () => {
+  const byTeam = aggregateByTeam();
+  const rows = Object.values(byTeam).map(t => ({
+    teamNum: t.teamNum,
+    role: t.roleMode,
+    matches: t.matches,
+    effFuelAvg: t.effFuelAvg.toFixed(3),
+    activeFuelAvg: t.activeFuelAvg.toFixed(3),
+    wasteFuelAvg: t.wasteFuelAvg.toFixed(3),
+    autoFuelAvg: t.autoFuelAvg.toFixed(3),
+    towerPtsAvg: t.towerPtsAvg.toFixed(3),
+    penPtsAvg: t.penPtsAvg.toFixed(3),
+    breakdowns: t.breakdowns,
+    defenseAvg: t.defenseAvg.toFixed(3),
+    driverAvg: t.driverAvg.toFixed(3),
+    speedAvg: t.speedAvg.toFixed(3),
+    ruleRiskAvg: t.ruleRiskAvg.toFixed(3),
+    pitDrive: t.pit?.drive || "",
+    pitTowerCap: t.pit?.towerCap || "",
+  }));
+  const headers = Object.keys(rows[0] || {teamNum:""});
+  downloadText(`frc_2026_rebuilt_teams_${new Date().toISOString().slice(0,10)}.csv`, toCsv(rows, headers));
+  setStatus("Exported teams CSV");
+};
+
+$("exportPickCsv").onclick = () => {
+  const ranked = computePickList();
+  const rows = ranked.map((r, idx) => ({
+    rank: idx+1,
+    teamNum: r.teamNum,
+    score: r.score.toFixed(3),
+    role: r.role,
+    matches: r.matches,
+    effFuelAvg: r.effFuelAvg.toFixed(3),
+    activeFuelAvg: r.activeFuelAvg.toFixed(3),
+    wasteFuelAvg: r.wasteFuelAvg.toFixed(3),
+    towerPtsAvg: r.towerPtsAvg.toFixed(3),
+    penPtsAvg: r.penPtsAvg.toFixed(3),
+    breakdowns: r.breakdowns,
+    bump: safeNum(r.manual.bump, 0),
+    dnp: r.manual.dnp ? "yes" : "no",
+    manualNote: r.manual.note || "",
+  }));
+  const headers = Object.keys(rows[0] || {rank:"", teamNum:"", score:""});
+  downloadText(`frc_2026_rebuilt_picklist_${new Date().toISOString().slice(0,10)}.csv`, toCsv(rows, headers));
+  setStatus("Exported pick list CSV");
+};
+
+$("wipeAll").onclick = () => {
+  if (!confirm("Wipe ALL scouting data on this device?")) return;
+  matches = []; pits = {}; manual = {};
+  tbaTeams = []; tbaSchedule = [];
+  settings = { eventCode:"", autoBackup:"on", backupPrefix:"rebuild_scout", tbaEventKey:"", tbaAuthKey:"", tbaProxy:"" };
+  persistAll();
+  $("jsonPreview").value = "";
+  setStatus("Wiped");
+};
+
+// ---------- TBA Import + Schedule UX ----------
+// TBA API base URL + auth header are documented in the official API docs. :contentReference[oaicite:5]{index=5}
+function setTbaStatus(msg) { const el = $("tbaImportStatus"); if (el) el.textContent = msg; }
+
+function tbaBaseUrl(path) {
+  return `https://www.thebluealliance.com/api/v3${path}`; // :contentReference[oaicite:6]{index=6}
+}
+
+async function fetchTbaJson(path) {
+  const eventKey = (settings.tbaEventKey || $("tbaEventKey").value || "").trim();
+  const authKey = (settings.tbaAuthKey || $("tbaAuthKey").value || "").trim();
+  const proxy = (settings.tbaProxy || $("tbaProxy").value || "").trim();
+
+  if (!eventKey) throw new Error("Missing event key");
+
+  const fullPath = path.replace("{event_key}", eventKey);
+  const url = proxy ? `${proxy}${encodeURIComponent(fullPath)}` : tbaBaseUrl(fullPath);
+
+  const headers = {};
+  if (authKey) headers["X-TBA-Auth-Key"] = authKey; // :contentReference[oaicite:7]{index=7}
+
+  // Direct fetch can fail due to browser CORS policies; proxy/paste is fallback. :contentReference[oaicite:8]{index=8}
+  const resp = await fetch(url, { headers });
+  if (!resp.ok) {
+    const text = await resp.text().catch(()=> "");
+    throw new Error(`HTTP ${resp.status}: ${text.slice(0,120)}`);
+  }
+  return await resp.json();
+}
+
+function parseTeamsSimple(arr) {
+  if (!Array.isArray(arr)) throw new Error("Teams JSON is not an array");
+  return arr
+    .filter(t => t && typeof t.team_number === "number")
+    .map(t => ({
+      key: t.key || `frc${t.team_number}`,
+      team_number: t.team_number,
+      nickname: t.nickname || "",
+      name: t.name || "",
+      city: t.city || "",
+      state_prov: t.state_prov || "",
+      country: t.country || "",
+    }))
+    .sort((a,b)=>a.team_number-b.team_number);
+}
+
+function parseMatchesSimple(arr) {
+  if (!Array.isArray(arr)) throw new Error("Matches JSON is not an array");
+
+  const quals = arr.filter(m => m && m.comp_level === "qm" && typeof m.match_number === "number");
+
+  return quals
+    .map(m => ({
+      key: m.key,
+      match_number: m.match_number,
+      set_number: m.set_number || 1,
+      red: (m.alliances?.red?.team_keys || []).map(k => Number(String(k).replace("frc",""))).filter(Boolean),
+      blue: (m.alliances?.blue?.team_keys || []).map(k => Number(String(k).replace("frc",""))).filter(Boolean),
+      time: m.time || null,
+      predicted_time: m.predicted_time || null,
+      actual_time: m.actual_time || null,
+    }))
+    .sort((a,b)=>a.match_number-b.match_number);
+}
+
+function refreshScheduleUI() {
+  const pill = $("schedulePill");
+  const sel = $("scheduleMatchSelect");
+  const btns = $("matchTeamsButtons");
+  if (!pill || !sel || !btns) return;
+
+  if (!tbaSchedule || tbaSchedule.length === 0) {
+    pill.textContent = "No schedule loaded";
+    sel.innerHTML = `<option value="">—</option>`;
+    btns.innerHTML = "";
+    return;
+  }
+
+  pill.textContent = `Schedule loaded (${tbaSchedule.length} quals)`;
+
+  const current = sel.value;
+  sel.innerHTML = `<option value="">—</option>` + tbaSchedule.map(m =>
+    `<option value="${m.match_number}">Qual ${m.match_number}</option>`
+  ).join("");
+  if (current) sel.value = current;
+
+  sel.onchange = () => renderMatchTeamsButtons();
+  renderMatchTeamsButtons();
+}
+
+function renderMatchTeamsButtons() {
+  const sel = $("scheduleMatchSelect");
+  const btns = $("matchTeamsButtons");
+  if (!sel || !btns) return;
+
+  const matchNum = Number(sel.value);
+  if (!matchNum) { btns.innerHTML = ""; return; }
+
+  const m = tbaSchedule.find(x => x.match_number === matchNum);
+  if (!m) { btns.innerHTML = ""; return; }
+
+  const makeBtn = (team, alliance) => {
+    const b = document.createElement("button");
+    b.className = alliance === "red" ? "" : "secondary";
+    b.textContent = `${team} (${alliance})`;
+    b.onclick = () => {
+      $("matchNum").value = matchNum;
+      $("teamNum").value = team;
+      $("alliance").value = alliance;
+      setStatus(`Loaded M${matchNum} T${team} (${alliance})`);
+    };
+    return b;
+  };
+
+  btns.innerHTML = "";
+  m.red.forEach(t => btns.appendChild(makeBtn(t, "red")));
+  m.blue.forEach(t => btns.appendChild(makeBtn(t, "blue")));
+}
+
+function initTbaImportUI() {
+  $("btnImportTeams").onclick = async () => {
+    try {
+      setTbaStatus("Fetching teams...");
+      const arr = await fetchTbaJson(`/event/{event_key}/teams/simple`);
+      tbaTeams = parseTeamsSimple(arr);
+      persistAll();
+      setTbaStatus(`Imported ${tbaTeams.length} teams`);
+      setStatus("Teams imported");
+    } catch (e) {
+      setTbaStatus(`Teams fetch failed: ${e.message} (use proxy or paste/upload JSON)`);
+    }
+  };
+
+  $("btnImportSchedule").onclick = async () => {
+    try {
+      setTbaStatus("Fetching schedule...");
+      const arr = await fetchTbaJson(`/event/{event_key}/matches/simple`);
+      tbaSchedule = parseMatchesSimple(arr);
+      persistAll();
+      setTbaStatus(`Imported ${tbaSchedule.length} qual matches`);
+      setStatus("Schedule imported");
+    } catch (e) {
+      setTbaStatus(`Schedule fetch failed: ${e.message} (use proxy or paste/upload JSON)`);
+    }
+  };
+
+  $("btnClearTba").onclick = () => {
+    tbaTeams = [];
+    tbaSchedule = [];
+    persistAll();
+    setTbaStatus("Cleared imported TBA data");
+    setStatus("Cleared TBA data");
+  };
+
+  $("btnSaveTeamsJson").onclick = () => {
+    try {
+      const arr = JSON.parse($("pasteTeamsJson").value || "[]");
+      tbaTeams = parseTeamsSimple(arr);
+      persistAll();
+      setTbaStatus(`Saved ${tbaTeams.length} teams from paste`);
+      setStatus("Teams saved");
+    } catch (e) {
+      setTbaStatus(`Paste teams failed: ${e.message}`);
+    }
+  };
+
+  $("btnSaveMatchesJson").onclick = () => {
+    try {
+      const arr = JSON.parse($("pasteMatchesJson").value || "[]");
+      tbaSchedule = parseMatchesSimple(arr);
+      persistAll();
+      setTbaStatus(`Saved ${tbaSchedule.length} qual matches from paste`);
+      setStatus("Schedule saved");
+    } catch (e) {
+      setTbaStatus(`Paste matches failed: ${e.message}`);
+    }
+  };
+
+  $("fileTeamsJson").addEventListener("change", async (e) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    try {
+      const arr = JSON.parse(await f.text());
+      tbaTeams = parseTeamsSimple(arr);
+      persistAll();
+      setTbaStatus(`Uploaded ${tbaTeams.length} teams`);
+      setStatus("Teams uploaded");
+    } catch (err) {
+      setTbaStatus(`Upload teams failed: ${err.message}`);
+    } finally {
+      e.target.value = "";
+    }
+  });
+
+  $("fileMatchesJson").addEventListener("change", async (e) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    try {
+      const arr = JSON.parse(await f.text());
+      tbaSchedule = parseMatchesSimple(arr);
+      persistAll();
+      setTbaStatus(`Uploaded ${tbaSchedule.length} qual matches`);
+      setStatus("Schedule uploaded");
+    } catch (err) {
+      setTbaStatus(`Upload matches failed: ${err.message}`);
+    } finally {
+      e.target.value = "";
+    }
+  });
+}
+
+// ---------- Data-tab settings wiring ----------
+function wireSettingsUI() {
+  // Auto backup toggles
+  $("autoBackup").value = settings.autoBackup || "on";
+  $("backupPrefix").value = settings.backupPrefix || "rebuild_scout";
+
+  $("autoBackup").addEventListener("change", (e) => {
+    settings.autoBackup = e.target.value;
+    saveJson(LS_KEYS.settings, settings);
+    setStatus(`Auto backup ${settings.autoBackup}`);
+  });
+  $("backupPrefix").addEventListener("input", (e) => {
+    settings.backupPrefix = e.target.value;
+    saveJson(LS_KEYS.settings, settings);
+  });
+
+  // TBA inputs persisted
+  $("tbaEventKey").value = settings.tbaEventKey || settings.eventCode || "";
+  $("tbaAuthKey").value = settings.tbaAuthKey || "";
+  $("tbaProxy").value = settings.tbaProxy || "";
+
+  const persistTbaInputs = () => {
+    settings.tbaEventKey = $("tbaEventKey").value.trim();
+    settings.tbaAuthKey = $("tbaAuthKey").value.trim();
+    settings.tbaProxy = $("tbaProxy").value.trim();
+    // keep eventCode in sync (nice UX)
+    if (!settings.eventCode && settings.tbaEventKey) settings.eventCode = settings.tbaEventKey;
+    saveJson(LS_KEYS.settings, settings);
+  };
+
+  $("tbaEventKey").addEventListener("input", persistTbaInputs);
+  $("tbaAuthKey").addEventListener("input", persistTbaInputs);
+  $("tbaProxy").addEventListener("input", persistTbaInputs);
+}
+
+// ---------- JSON preview refresh ----------
+function refreshDataPreview() {
+  $("jsonPreview").value = JSON.stringify(makeBackupPayload(), null, 2);
+}
+
+// ---------- App refresh ----------
+function refreshAllViews() {
+  // sync UI
+  $("eventCode").value = settings.eventCode || "";
+  refreshTeamsTable();
+  computePickList();
+  refreshScheduleUI();
+  refreshDataPreview();
+}
+
+// ---------- Init ----------
+(function init() {
+  // Basic restore
+  $("eventCode").value = settings.eventCode || "";
+  wireSettingsUI();
+  initTbaImportUI();
+
+  refreshAllViews();
+  setStatus(`Loaded ${matches.length} match entries`);
+})();
+</script>
+</body>
+</html>
