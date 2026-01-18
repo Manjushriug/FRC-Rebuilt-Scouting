@@ -28,7 +28,7 @@ The app is intentionally distributed as a single HTML file to simplify deploymen
 1. Clone or Download
    
  ```
-git clone https://github.com/YOUR_TEAM/frc-2026-rebuilt-scouting.git
+git clone [https://github.com/YOUR_TEAM/frc-2026-rebuilt-scouting.git]
 
 ```
 Alternatively, download the ZIP archive and extract it locally.
